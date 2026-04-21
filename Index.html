@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZYPHERON LEGENDARY</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+color:white;
+background:#0a0f0d;
+overflow-x:hidden;
+}
+
+.page{
+display:none;
+min-height:100vh;
+padding:15px;
+}
+
+.page.active{
+display:block;
+}
+
+#members{
+background:linear-gradient(120deg,#7a0000,#0b3d2e,#b3001b);
+}
+
+#recruit{
+background:linear-gradient(120deg,#ff4d6d,#b8ffcc,#ffe6e6);
+color:#111;
+}
+
+#pending{
+background:linear-gradient(120deg,#002b1f,#0f3d2e,#1b1b1b);
+}
+
+header{
+text-align:center;
+padding:18px;
+font-size:24px;
+color:#ffd700;
+border-bottom:2px solid #00ff88;
+}
+
+nav{
+display:flex;
+justify-content:center;
+gap:10px;
+padding:10px;
+}
+
+nav button{
+padding:10px;
+border:none;
+border-radius:10px;
+background:#0f3d2e;
+color:#ffd700;
+cursor:pointer;
+}
+
+.card{
+width:90%;
+max-width:420px;
+margin:10px auto;
+padding:12px;
+border-radius:15px;
+display:flex;
+gap:12px;
+background:rgba(0,0,0,0.4);
+align-items:center;
+}
+
+.card img{
+width:60px;
+height:60px;
+border-radius:50%;
+object-fit:cover;
+border:2px solid red;
+}
+
+.name{
+font-size:18px;
+font-weight:bold;
+text-transform:uppercase;
+}
+
+.badge-accepted{
+color:#00ff88;
+font-size:12px;
+margin-left:6px;
+}
+
+.badge-cert{
+color:#1DA1F2;
+font-size:12px;
+margin-left:6px;
+}
+
+.small{
+font-size:11px;
+color:#aaa;
+}
+
+input{
+width:90%;
+padding:12px;
+margin:5px;
+border-radius:10px;
+border:none;
+}
+
+button.action{
+width:90%;
+padding:12px;
+border:none;
+border-radius:10px;
+background:linear-gradient(90deg,#00c853,#ff3b3b);
+color:white;
+cursor:pointer;
+}
+
+button.approve{
+padding:6px;
+border:none;
+border-radius:8px;
+background:#00c853;
+color:white;
+cursor:pointer;
+}
+
+button.reject{
+padding:6px;
+border:none;
+border-radius:8px;
+background:red;
+color:white;
+cursor:pointer;
+}
+
+#adminBtn{
+position:fixed;
+bottom:10px;
+right:10px;
+background:#0f3d2e;
+padding:10px;
+border-radius:10px;
+color:#ffd700;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>ZYPHERON LEGENDARY</header>
+
+<nav>
+<button onclick="show('members')">MEMBERS</button>
+<button onclick="show('recruit')">RECRUTEMENT</button>
+<button onclick="show('pending')">ATTENTE</button>
+</nav>
+
+<div id="members" class="page active"></div>
+
+<div id="recruit" class="page">
+
+<h3 align="center">RECRUTEMENT</h3>
+
+<input id="name" placeholder="Ton nom">
+<input type="file" id="photo">
+
+<br><br>
+
+<label><input type="checkbox" id="c1"> Respect</label><br>
+<label><input type="checkbox" id="c2"> Protection</label><br>
+<label><input type="checkbox" id="c3"> Fidélité</label><br>
+<label><input type="checkbox" id="c4"> Combat</label><br>
+<label><input type="checkbox" id="c5"> Jamais trahir</label><br><br>
+
+<button class="action" onclick="send()">CONFIRMER</button>
+
+</div>
+
+<div id="pending" class="page">
+<h3 align="center">ATTENTE (ADMIN)</h3>
+<div id="pendingList"></div>
+</div>
+
+<div id="adminBtn" onclick="admin()">ADMIN</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+import {
+getFirestore,
+collection,
+addDoc,
+onSnapshot,
+query,
+orderBy,
+doc,
+deleteDoc
+} from "https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyAORyJX3D55rblmqmzx-X4Bnf4IPgiQwXc",
+authDomain: "spam-b59e9.firebaseapp.com",
+projectId: "spam-b59e9",
+storageBucket: "spam-b59e9.appspot.com",
+messagingSenderId: "945613423224",
+appId: "1:945613423224:web:7626b2fa1f260061d5238d"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let adminLogged = false;
+
+/* NAV */
+window.show = (p)=>{
+document.querySelectorAll(".page").forEach(e=>e.classList.remove("active"));
+document.getElementById(p).classList.add("active");
+}
+
+/* SEND */
+window.send = async function(){
+
+let name=document.getElementById("name").value.trim();
+let file=document.getElementById("photo").files[0];
+
+if(!name || !file) return alert("Remplis tout");
+
+if(!(c1.checked&&c2.checked&&c3.checked&&c4.checked&&c5.checked))
+return alert("Serment obligatoire");
+
+let code = prompt("Code admin requis pour envoyer");
+
+if(code !== "123vise"){
+return alert("Code incorrect ❌");
+}
+
+let reader = new FileReader();
+
+reader.onload = async e=>{
+
+await addDoc(collection(db,"pending"),{
+name,
+photo:e.target.result,
+time:Date.now(),
+certified:(name.toLowerCase()==="mr devis prime")
+});
+
+alert("Demande envoyée ✔");
+show("pending");
+};
+
+reader.readAsDataURL(file);
+}
+
+/* TIME */
+function timeAgo(t){
+let d=Date.now()-t;
+let s=Math.floor(d/1000)%60;
+let m=Math.floor(d/60000)%60;
+let h=Math.floor(d/3600000)%24;
+let j=Math.floor(d/86400000);
+return `${j}j ${h}h ${m}m ${s}s`;
+}
+
+/* MEMBERS */
+function loadMembers(){
+const q=query(collection(db,"members"),orderBy("time","desc"));
+
+onSnapshot(q,snap=>{
+let box=document.getElementById("members");
+box.innerHTML="<h3 align='center'>MEMBERS</h3>";
+
+snap.forEach(d=>{
+let m=d.data();
+
+box.innerHTML+=`
+<div class="card">
+<img src="${m.photo}">
+<div>
+<div class="name">
+${m.name}
+
+${m.certified
+? '<span class="badge-cert">✔ CERTIFIÉ</span>'
+: '<span class="badge-accepted">✔ ACCEPTÉ</span>'}
+
+</div>
+<div class="small">${timeAgo(m.time)}</div>
+</div>
+</div>`;
+});
+});
+}
+
+/* PENDING */
+function loadPending(){
+
+if(!adminLogged){
+document.getElementById("pendingList").innerHTML =
+"<h3 style='color:red;text-align:center'>ACCÈS ADMIN REQUIS</h3>";
+return;
+}
+
+const q=query(collection(db,"pending"),orderBy("time","desc"));
+
+onSnapshot(q,snap=>{
+let box=document.getElementById("pendingList");
+box.innerHTML="";
+
+snap.forEach(d=>{
+let m=d.data();
+
+box.innerHTML+=`
+<div class="card">
+<img src="${m.photo}">
+<div>
+<div class="name">${m.name}</div>
+<div class="small">${timeAgo(m.time)}</div>
+
+<button class="approve"
+onclick="approve('${d.id}','${m.name}','${m.photo}',${m.certified})">
+ACCEPTER
+</button>
+
+<button class="reject"
+onclick="reject('${d.id}')">
+REFUSER
+</button>
+
+</div>
+</div>`;
+});
+});
+}
+
+/* ADMIN LOGIN */
+window.admin = function(){
+let pass = prompt("Code admin");
+if(pass==="123vise"){
+adminLogged = true;
+alert("Accès OK ✔");
+show("pending");
+loadPending();
+}else{
+alert("Refusé ❌");
+}
+}
+
+/* ACCEPT */
+window.approve = async function(id,name,photo,certified){
+
+await addDoc(collection(db,"members"),{
+name,
+photo,
+time:Date.now(),
+certified
+});
+
+await deleteDoc(doc(db,"pending",id));
+
+alert("Accepté ✔");
+}
+
+/* REJECT */
+window.reject = async function(id){
+await deleteDoc(doc(db,"pending",id));
+alert("Refusé ❌");
+}
+
+/* INIT */
+loadMembers();
+loadPending();
+</script>
+
+</body>
+                                                           </html>
